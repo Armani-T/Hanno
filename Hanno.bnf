@@ -21,8 +21,8 @@ expr            : adt
                 | apply
                 ;
 
-adt             : "type" variant
-                | "type" type "=" variant { "|" variant }
+adt             : "type" TYPE_NAME { NAME } adt_fields
+                | "type" TYPE_NAME { NAME } "=" TYPE_NAME [ adt_fields ] { "|" TYPE_NAME [ adt_fields ] }
                 ;
 definition      : "let" pattern ( "=" expr | ":=" block "end" ) ;
 annotation      : NAME "::" type ;
@@ -38,7 +38,7 @@ compare         : expr ( ">" | "<" | ">=" | "<=" ) expr ;
 equality        : expr ( "=" | "/=" ) expr ;
 add_sub_join    : expr ( "+" | "-" | "<>" ) expr ;
 mod_div_mul     : expr ( "*" | "/" | "%" ) expr ;
-exponent        : expr { "^" expr } ;
+exponent        : expr "^" expr ;
 negate          : "-" expr ;
 apply           : factor { factor } ;
 
@@ -61,8 +61,7 @@ bool            : "True"
 
 block           : { expr EOL } ;
 
-variant         : type [ "(" [ adt_field { "," adt_field } [ "," ] ] ")" ] ;
-adt_field       : NAME "::" type ;
+adt_fields      : "(" [ NAME "::" type { "," NAME "::" type } [ "," ] ] ")" ;
 
 pattern         : "(" [ pattern { "," pattern } [ "," ] ] ")"
                 | "[" [ pattern { "," pattern } [ "," ".." NAME ] ] "]"
