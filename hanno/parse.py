@@ -60,7 +60,9 @@ def parse_adt(stream: TokenStream) -> base.ADT:
         constructors = [parse_variant(stream)]
         while stream.consume_if(TokenTypes.pipe):
             constructors.append(parse_variant(stream))
-        return base.SumType(merge(first.span, constructors[-1].span), name, constructors)
+        return base.SumType(
+            merge(first.span, constructors[-1].span), name, constructors
+        )
 
     stream.consume(TokenTypes.lparen)
     args = []
@@ -212,10 +214,10 @@ def parse_func(stream: TokenStream) -> base.ASTNode:
     return base.Function(merge(first.span, body.span), param, body)
 
 
-def parse_generic_type(stream: TokenStream) -> types.Type:
+def parse_type_apply(stream: TokenStream) -> types.Type:
     if stream.peek(TokenTypes.name):
-        token = stream.consume(TokenTypes.name)
-        return types.TypeVar(token.span, token.value or "")
+        name_token = stream.consume(TokenTypes.name)
+        return types.TypeVar(name_token.span, name_token.value or "")
 
     token = stream.consume(TokenTypes.type_name)
     result = types.TypeName(token.span, token.value or "")
@@ -252,7 +254,7 @@ def parse_group_type(stream: TokenStream) -> types.Type:
         result = parse_type(stream)
         stream.consume(TokenTypes.rparen)
         return result
-    return parse_generic_type(stream)
+    return parse_type_apply(stream)
 
 
 def parse_if(stream: TokenStream) -> base.ASTNode:
@@ -300,13 +302,14 @@ def parse_match(stream: TokenStream) -> base.Match:
     precedence = precedence_table[TokenTypes.match]
     subject = parse_expr(stream, precedence)
     cases: List[Tuple[base.Pattern, base.ASTNode]] = []
+    cons: Optional[base.ASTNode] = None
     while stream.consume_if(TokenTypes.pipe):
         pred = parse_pattern(stream)
         stream.consume(TokenTypes.arrow)
-        cons = parse_expr(stream, precedence)
+        cons: base.ASTNode = parse_expr(stream, precedence)
         cases.append((pred, cons))
 
-    if cases:
+    if cases and cons is not None:
         return base.Match(merge(first.span, cons.span), subject, cases)
     raise UnexpectedTokenError(stream.next(), TokenTypes.pipe)
 
