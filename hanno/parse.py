@@ -46,7 +46,7 @@ def parse_annotation(stream: TokenStream, left: base.ASTNode) -> base.Annotation
 
 def parse_adt(stream: TokenStream) -> base.ADT:
     first = stream.consume(TokenTypes.type_)
-    name = parse_group_type(stream)
+    name = parse_generic_type(stream)
     if stream.consume_if(TokenTypes.lparen):
         args = []
         while not stream.peek(TokenTypes.rparen):
@@ -67,14 +67,14 @@ def parse_adt(stream: TokenStream) -> base.ADT:
         return base.ProductType(merge(first.span, last.span), name, args)
 
     stream.consume(TokenTypes.equal)
-    stream.consume_if(TokenTypes.pipe)
-    branches = [parse_adt_sum_branch(stream)]
+    variants = [parse_variant(stream)]
     while stream.consume_if(TokenTypes.pipe):
-        branches.append(parse_adt_sum_branch(stream))
+        variants.append(parse_variant(stream))
 
-    if len(branches) == 1:
-        raise UnexpectedTokenError(stream.next(), TokenTypes.pipe)
-    return base.SumType(merge(first.span, branches[-1].span), name, branches)
+    if len(variants) == 1:
+        variants[0].span = merge(first.span, variants[-1].span)
+        return variants[0]
+    return base.SumType(merge(first.span, variants[-1].span), name, variants)
 
 
 def parse_adt_pattern(stream: TokenStream) -> base.Pattern:
@@ -90,30 +90,6 @@ def parse_adt_pattern(stream: TokenStream) -> base.Pattern:
             error.expected,
         )
         return base.ADTPattern(adt_name.span, adt_name, None)
-
-
-def parse_adt_sum_branch(stream: TokenStream) -> base.ProductType:
-    name = parse_group_type(stream)
-    if not stream.consume_if(TokenTypes.lparen):
-        return base.ProductType(name.span, name, ())
-
-    args = []
-    while not stream.peek(TokenTypes.rparen):
-        name_ = stream.consume(TokenTypes.name)
-        stream.consume(TokenTypes.double_colon)
-        type_ = parse_type(stream)
-        args.append(
-            base.Annotation(
-                merge(name_.span, type_.span),
-                base.Name(name_.span, name_.value),
-                type_,
-            )
-        )
-        if not stream.consume_if(TokenTypes.comma):
-            break
-
-    last = stream.consume(TokenTypes.rparen)
-    return base.ProductType(merge(name.span, last.span), name, args)
 
 
 def parse_apply(stream: TokenStream) -> base.ASTNode:
@@ -236,15 +212,26 @@ def parse_generic_type(stream: TokenStream) -> types.Type:
         token = stream.consume(TokenTypes.name)
         return types.TypeVar(token.span, token.value)
 
+    iterations = 0
     token = stream.consume(TokenTypes.type_name)
     result = types.TypeName(token.span, token.value)
-    if stream.consume_if(TokenTypes.lbracket):
-        while not stream.peek(TokenTypes.rbracket):
+    while MAX_APPLICATIONS > iterations:
+        try:
+            iterations += 1
             arg = parse_group_type(stream)
-            result = types.TypeApply(merge(result.span, arg.span), result, arg)
-            if not stream.consume_if(TokenTypes.comma):
-                break
-        stream.consume(TokenTypes.rbracket)
+            return types.TypeApply(merge(result.span, arg.span), result, arg)
+        except UnexpectedTokenError as error:
+            logger.warning(
+                "Ignored an UnexpectedTokenError with %s where %s was expected.",
+                error.found_type,
+                error.expected,
+            )
+            return result
+
+    logger.warning(
+        "Exiting `parse_generic_type` because we have exceeded the maximum allowed "
+        "number of function applications."
+    )
     return result
 
 
@@ -388,6 +375,30 @@ def parse_type(stream: TokenStream) -> types.Type:
         right = parse_type(stream)
         return types.TypeApply.func(merge(left.span, right.span), left, right)
     return left
+
+
+def parse_variant(stream: TokenStream) -> base.ProductType:
+    name = parse_group_type(stream)
+    if not stream.consume_if(TokenTypes.lparen):
+        return base.ProductType(name.span, name, ())
+
+    args = []
+    while not stream.peek(TokenTypes.rparen):
+        name_ = stream.consume(TokenTypes.name)
+        stream.consume(TokenTypes.double_colon)
+        type_ = parse_type(stream)
+        args.append(
+            base.Annotation(
+                merge(name_.span, type_.span),
+                base.Name(name_.span, name_.value),
+                type_,
+            )
+        )
+        if not stream.consume_if(TokenTypes.comma):
+            break
+
+    last = stream.consume(TokenTypes.rparen)
+    return base.ProductType(merge(name.span, last.span), name, args)
 
 
 precedence_table: Mapping[TokenTypes, int] = {
