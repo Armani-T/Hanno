@@ -144,17 +144,11 @@ class ASTPrinter(visitor.BaseASTVisitor[str]):
         self.indent_char: str = "  "
 
     def visit_adt(self, node: base.ADT) -> str:
-        if isinstance(node, base.SumType):
-            branches = " | ".join(
-                f"{branch.name.visit(self)}({', '.join(map(self.run, branch.args))})"
-                for branch in node.branches
-            )
-            return f"type {node.name.visit(self)} = {branches}"
-        if isinstance(node, base.ProductType):
-            return (
-                f"type {node.name.visit(self)}({', '.join(map(self.run, node.args))})"
-            )
-        raise TypeError(f"{type(node)} is an invalid subtype of asts.base.ADT")
+        constructors = " | ".join(
+            f"{name.visit(self)}({', '.join(map(self.run, args))})"
+            for name, args in node.constructors.items()
+        )
+        return f"type {node.name.visit(self)} = {constructors}"
 
     def visit_annotation(self, node: base.Annotation) -> str:
         return f"{node.name.visit(self)} :: {node.type_.visit(self)}"
@@ -223,19 +217,6 @@ class TypedASTPrinter(visitor.TypedASTVisitor[str]):
     def __init__(self) -> None:
         self.indent_level: int = -1
         self.indent_char: str = "  "
-
-    def visit_adt(self, node: typed.ADT) -> str:
-        if isinstance(node, typed.SumType):
-            branches = " | ".join(
-                f"{branch.name.visit(self)}({', '.join(map(self.run, branch.args))})"
-                for branch in node.branches
-            )
-            return f"type {node.name.visit(self)} = {branches}"
-        if isinstance(node, typed.ProductType):
-            return (
-                f"type {node.name.visit(self)}({', '.join(map(self.run, node.args))})"
-            )
-        raise TypeError(f"{type(node)} is an invalid subtype of asts.typed.ADT")
 
     def visit_apply(self, node: typed.Apply) -> str:
         return f"{node.func.visit(self)} {node.arg.visit(self)}"

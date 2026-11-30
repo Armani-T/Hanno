@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import final, Iterable, Optional, Sequence, Tuple, Union
+from typing import final, Iterable, Mapping, Optional, Sequence, Tuple, Union
 
 ValidScalarTypes = Union[bool, int, float, str]
 Span = Tuple[int, int]
@@ -27,47 +27,26 @@ class ASTNode(ABC):
 
 
 class ADT(ASTNode):
-    def __init__(self, span: Span, name: "Type") -> None:
-        super().__init__(span)
-        self.name: "Type" = name
-
-    @final
-    def visit(self, visitor):
-        return visitor.visit_adt(self)
-
-
-class ProductType(ADT):
-    __slots__ = ("args", "name", "span")
-
-    def __init__(self, span: Span, name: "Type", args: Iterable["Annotation"]) -> None:
-        super().__init__(span, name)
-        self.args: Iterable[Annotation] = args
-
-    def __eq__(self, other) -> bool:
-        if isinstance(other, ProductType):
-            return self.name == other.name and all(
-                self_arg == other_arg
-                for self_arg, other_arg in zip(self.args, other.args)
-            )
-        return NotImplemented
-
-    __hash__ = object.__hash__
-
-
-class SumType(ADT):
     __slots__ = ("branches", "name", "span")
 
     def __init__(
-        self, span: Span, name: "Type", branches: Sequence[ProductType]
+        self,
+        span: Span,
+        name: "Type",
+        constructors: Mapping["Type", Sequence["Annotation"]],
     ) -> None:
-        super().__init__(span, name)
-        self.branches: Sequence[ProductType] = branches
+        super().__init__(span)
+        self.name: "Type" = name
+        self.constructors: Mapping["Type", Sequence["Annotation"]] = constructors
+
+    def visit(self, visitor):
+        return visitor.visit_adt(self)
 
     def __eq__(self, other):
-        if isinstance(other, SumType):
+        if isinstance(other, ADT):
             return self.name == other.name and all(
-                self_branch == other_branch
-                for self_branch, other_branch in zip(self.branches, other.branches)
+                self_con == other_con
+                for self_con, other_con in zip(self.constructors, other.constructors)
             )
         return NotImplemented
 

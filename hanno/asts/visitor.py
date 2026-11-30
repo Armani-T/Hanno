@@ -92,9 +92,6 @@ class TypedASTVisitor(Generic[_TypedReturnType], ABC):
         return node.visit(self)
 
     @abstractmethod
-    def visit_adt(self, node: typed.ADT) -> _TypedReturnType: ...
-
-    @abstractmethod
     def visit_apply(self, node: typed.Apply) -> _TypedReturnType: ...
 
     @abstractmethod
