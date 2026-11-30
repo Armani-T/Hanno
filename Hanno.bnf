@@ -5,19 +5,7 @@ expr            : adt
                 | definition
                 | annotation
                 | func
-                | pair
-                | with
-                | cond
-                | match
-                | and
-                | or
-                | not
-                | compare
-                | equality
-                | add_sub_join
-                | mod_div_mul
-                | exponent
-                | negate
+                | binary_op
                 | apply
                 ;
 
@@ -29,22 +17,13 @@ annotation      : NAME "::" type ;
 func            : "\" pattern "->" expr ;
 match           : "match" expr { "|" pattern "->" expr } ;
 cond            : "if" expr "then" expr "else" expr ;
-pair            : expr "," expr ;
 with            : expr "with" NAME "=" expr { "|" NAME "=" expr } ;
-and             : expr "and" expr ;
-or              : expr "or" expr ;
-not             : "not" expr ;
-compare         : expr ( ">" | "<" | ">=" | "<=" ) expr ;
-equality        : expr ( "=" | "/=" ) expr ;
-add_sub_join    : expr ( "+" | "-" | "<>" ) expr ;
-mod_div_mul     : expr ( "*" | "/" | "%" ) expr ;
-exponent        : expr "^" expr ;
-negate          : "-" expr ;
+binary_op       : expr binary_operator expr ;
 apply           : factor { factor } ;
-
 factor          : list
                 | group
                 | scalar
+                | "-" factor
                 | NAME
                 ;
 list            : "[" [ expr { "," expr } [ "," ] ] "]" ;
@@ -58,10 +37,6 @@ scalar          : bool
 bool            : "True"
                 | "False"
                 ;
-
-block           : { expr EOL } ;
-
-adt_fields      : "(" [ NAME "::" type { "," NAME "::" type } [ "," ] ] ")" ;
 
 pattern         : "(" [ pattern { "," pattern } [ "," ] ] ")"
                 | "[" [ pattern { "," pattern } [ "," ".." NAME ] ] "]"
@@ -77,3 +52,23 @@ type            : "(" [ type ] ")"
                 | TYPE_NAME [ type ]
                 | NAME
                 ;
+
+adt_fields      : "(" [ NAME "::" type { "," NAME "::" type } [ "," ] ] ")" ;
+
+binary_operator : ","
+                | "and"
+                | "or"
+                | ">"
+                | "<"
+                | "<="
+                | ">="
+                | "+"
+                | "-"
+                | "<>"
+                | "*"
+                | "/"
+                | "%"
+                | "^"
+                ;
+
+block           : { expr EOL } ;
