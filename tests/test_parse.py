@@ -180,21 +180,23 @@ prepare = lambda source: lex.infer_eols(lex.lex(source))
             base.Block(
                 span,
                 [
-                    base.ProductType(
+                    base.ADT(
                         span,
                         types.TypeName(span, "Span"),
-                        (
-                            base.Annotation(
-                                span,
-                                base.Name(span, "line"),
-                                types.TypeName(span, "Int"),
-                            ),
-                            base.Annotation(
-                                span,
-                                base.Name(span, "col"),
-                                types.TypeName(span, "Int"),
-                            ),
-                        ),
+                        {
+                            types.TypeName(span, "Span"): [
+                                base.Annotation(
+                                    span,
+                                    base.Name(span, "line"),
+                                    types.TypeName(span, "Int"),
+                                ),
+                                base.Annotation(
+                                    span,
+                                    base.Name(span, "col"),
+                                    types.TypeName(span, "Int"),
+                                ),
+                            ],
+                        },
                     ),
                     base.Apply(
                         span,
@@ -206,23 +208,17 @@ prepare = lambda source: lex.infer_eols(lex.lex(source))
         ),
         (
             "type Peano = Zero | Succ(num :: Peano)",
-            base.SumType(
+            base.ADT(
                 span,
                 types.TypeName(span, "Peano"),
-                (
-                    base.ProductType(span, types.TypeName(span, "Zero"), ()),
-                    base.ProductType(
-                        span,
-                        types.TypeName(span, "Succ"),
-                        (
-                            base.Annotation(
-                                span,
-                                base.Name(span, "num"),
-                                types.TypeName(span, "Peano"),
-                            ),
-                        ),
-                    ),
-                ),
+                {
+                    types.TypeName(span, "Zero"): [],
+                    types.TypeName(span, "Succ"): [
+                        base.Annotation(
+                            span, base.Name(span, "num"), types.TypeName(span, "Peano")
+                        )
+                    ],
+                },
             ),
         ),
         (
@@ -266,26 +262,20 @@ prepare = lambda source: lex.infer_eols(lex.lex(source))
             ),
         ),
         (
-            "type Maybe[a] = No | Yes[a](value :: a)",
-            base.SumType(
+            "type Maybe a = No | Yes (value :: a)",
+            base.ADT(
                 span,
                 types.TypeApply(
                     span, types.TypeName(span, "Maybe"), types.TypeVar(span, "a")
                 ),
-                [
-                    base.ProductType(span, types.TypeName(span, "No"), ()),
-                    base.ProductType(
-                        span,
-                        types.TypeApply(
-                            span, types.TypeName(span, "Yes"), types.TypeVar(span, "a")
-                        ),
-                        (
-                            base.Annotation(
-                                span, base.Name(span, "value"), types.TypeVar(span, "a")
-                            ),
-                        ),
-                    ),
-                ],
+                {
+                    types.TypeName(span, "No"): [],
+                    types.TypeName(span, "Yes"): [
+                        base.Annotation(
+                            span, base.Name(span, "value"), types.TypeVar(span, "a")
+                        )
+                    ],
+                },
             ),
         ),
     ),
