@@ -1,5 +1,5 @@
 from abc import ABC
-from typing import Iterable, Optional, Sequence, Tuple
+from typing import Iterable, Mapping, Optional, Sequence, Tuple
 
 from . import base
 from .types_ import Type, TypeName
@@ -149,3 +149,18 @@ class Unit(base.Unit, TypedASTNode):
 
     def __init__(self, span: base.Span, _: object = None) -> None:
         TypedASTNode.__init__(self, span, TypeName.unit(span))
+
+
+class With(base.With, TypedASTNode):
+    __slots__ = ("span", "target", "type_", "updates")
+
+    def __init__(
+        self,
+        span: base.Span,
+        type_: Type,
+        target: TypedASTNode,
+        updates: Mapping[Name, TypedASTNode],
+    ) -> None:
+        TypedASTNode.__init__(span, type_)
+        self.target: TypedASTNode = target
+        self.updates: Mapping[Name, TypedASTNode] = updates

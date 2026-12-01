@@ -33,11 +33,11 @@ class ADT(ASTNode):
         self,
         span: Span,
         name: "Type",
-        constructors: Mapping["Type", Sequence["Annotation"]],
+        constructors: Mapping["TypeName", Sequence["Annotation"]],
     ) -> None:
         super().__init__(span)
         self.name: "Type" = name
-        self.constructors: Mapping["Type", Sequence["Annotation"]] = constructors
+        self.constructors: Mapping["TypeName", Sequence["Annotation"]] = constructors
 
     def visit(self, visitor):
         return visitor.visit_adt(self)
@@ -404,3 +404,24 @@ class Unit(ASTNode):
 
     def __hash__(self) -> int:
         return 0
+
+
+class With(ASTNode):
+    __slots__ = ("span", "target", "updates")
+
+    def __init__(
+        self, span: Span, target: ASTNode, updates: Mapping[Name, ASTNode]
+    ) -> None:
+        super().__init__(span)
+        self.target: ASTNode = target
+        self.updates: Mapping[Name, ASTNode] = updates
+
+    def visit(self, visitor):
+        return visitor.visit_with(self)
+
+    def __eq__(self, other) -> bool:
+        if isinstance(other, With):
+            return self.target == other.target and self.updates == other.updates
+        return NotImplemented
+
+    __hash__ = object.__hash__

@@ -72,6 +72,9 @@ class BaseASTVisitor(Generic[_BaseReturnType], ABC):
     @abstractmethod
     def visit_unit(self, node: base.Unit) -> _BaseReturnType: ...
 
+    @abstractmethod
+    def visit_with(self, node: base.With) -> _BaseReturnType: ...
+
 
 class TypedASTVisitor(Generic[_TypedReturnType], ABC):
     """
@@ -126,6 +129,9 @@ class TypedASTVisitor(Generic[_TypedReturnType], ABC):
 
     @abstractmethod
     def visit_unit(self, node: typed.Unit) -> _TypedReturnType: ...
+
+    @abstractmethod
+    def visit_with(self, node: typed.With) -> _TypedReturnType: ...
 
 
 class LoweredASTVisitor(Generic[_LoweredReturnType], ABC):
