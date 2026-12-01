@@ -203,6 +203,12 @@ class ASTPrinter(visitor.BaseASTVisitor[str]):
     def visit_unit(self, node: base.Unit) -> str:
         return "()"
 
+    def visit_with(self, node: base.With) -> str:
+        updates = " | ".join(
+            f"{name.value}={value.visit(self)}" for name, value in node.updates.items()
+        )
+        return f"{node.target.visit(self)} with {updates}"
+
 
 class TypedASTPrinter(visitor.TypedASTVisitor[str]):
     """
@@ -269,6 +275,12 @@ class TypedASTPrinter(visitor.TypedASTVisitor[str]):
 
     def visit_unit(self, node: typed.Unit) -> str:
         return "()"
+
+    def visit_with(self, node: base.With) -> str:
+        updates = " | ".join(
+            f"{name.value}={value.visit(self)}" for name, value in node.updates.items()
+        )
+        return f"{node.target.visit(self)} with {updates}"
 
 
 class LoweredASTPrinter(visitor.LoweredASTVisitor[str]):

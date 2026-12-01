@@ -344,10 +344,11 @@ def parse_match(stream: TokenStream) -> base.Match:
 
 
 def parse_negate(stream: TokenStream) -> base.Apply:
-    token = stream.consume(TokenTypes.dash)
-    operand = parse_expr(stream, precedence_table[TokenTypes.tilde])
+    op_token = stream.consume(TokenTypes.dash)
     return base.Apply(
-        merge(token.span, operand.span), base.Name(token.span, "~"), operand
+        merge(token.span, operand.span),
+        base.Name(op_token.span, "~"),
+        parse_expr(stream, precedence_table[TokenTypes.tilde]),
     )
 
 
@@ -399,30 +400,45 @@ def parse_type(stream: TokenStream) -> types.Type:
     return left
 
 
+def parse_with(stream: TokenStream, target: base.ASTNode) -> base.With:
+    first = stream.consume(TokenTypes.with_)
+    name_token = stream.consume(TokenTypes.name)
+    stream.consume(TokenTypes.equal)
+    value = parse_expr(stream, precedence=precedence_table[TokenTypes.with_])
+    updates = {base.Name(name_token.span, name_token.value or ""): value}
+    while stream.consume_if(TokenTypes.pipe):
+        name_token = stream.consume(TokenTypes.name)
+        stream.consume(TokenTypes.equal)
+        value = parse_expr(stream, precedence=precedence_table[TokenTypes.with_])
+        updates[base.Name(name_token.span, name_token.value or "")] = value
+    return base.With(merge(first.span, value.span), target, updates)
+
+
 precedence_table: Mapping[TokenTypes, int] = {
     TokenTypes.let: 0,
     TokenTypes.double_colon: 10,
     TokenTypes.comma: 20,
     TokenTypes.bslash: 30,
-    TokenTypes.match: 40,
-    TokenTypes.if_: 40,
-    TokenTypes.and_: 50,
-    TokenTypes.or_: 60,
-    TokenTypes.greater: 70,
-    TokenTypes.less: 70,
-    TokenTypes.greater_equal: 70,
-    TokenTypes.less_equal: 70,
-    TokenTypes.fslash_equal: 80,
-    TokenTypes.equal: 80,
-    TokenTypes.plus: 90,
-    TokenTypes.dash: 90,
-    TokenTypes.diamond: 90,
-    TokenTypes.fslash: 100,
-    TokenTypes.asterisk: 100,
-    TokenTypes.percent: 100,
-    TokenTypes.caret: 110,
-    TokenTypes.tilde: 120,
-    TokenTypes.lparen: 130,
+    TokenTypes.with_: 40,
+    TokenTypes.match: 50,
+    TokenTypes.if_: 50,
+    TokenTypes.and_: 60,
+    TokenTypes.or_: 70,
+    TokenTypes.greater: 80,
+    TokenTypes.less: 80,
+    TokenTypes.greater_equal: 80,
+    TokenTypes.less_equal: 80,
+    TokenTypes.fslash_equal: 90,
+    TokenTypes.equal: 90,
+    TokenTypes.plus: 100,
+    TokenTypes.dash: 100,
+    TokenTypes.diamond: 100,
+    TokenTypes.fslash: 110,
+    TokenTypes.asterisk: 110,
+    TokenTypes.percent: 110,
+    TokenTypes.caret: 120,
+    TokenTypes.tilde: 130,
+    TokenTypes.lparen: 140,
 }
 
 prefix_parsers: Mapping[TokenTypes, PrefixParser] = {
@@ -451,6 +467,7 @@ infix_parsers: Mapping[TokenTypes, InfixParser] = {
     TokenTypes.caret: _infix_op(TokenTypes.caret),
     TokenTypes.comma: parse_pair,
     TokenTypes.double_colon: parse_annotation,
+    TokenTypes.with_: parse_with,
 }
 
 

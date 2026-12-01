@@ -144,6 +144,13 @@ class StringExpander(BaseASTVisitor[base.ASTNode]):
     def visit_unit(self, node: base.Unit) -> base.Unit:
         return node
 
+    def visit_with(self, node: base.With) -> base.With:
+        return base.With(
+            node.span,
+            node.target.visit(self),
+            {name: value.visit(self) for name, value in node.updates.items()},
+        )
+
 
 def expand_string(string: str) -> str:
     """
