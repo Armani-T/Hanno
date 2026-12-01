@@ -60,7 +60,7 @@ def test_show_over_26_type_vars():
         ),
         (
             (
-                'x :: List[String]\nmatch (["hi", "hello"], ()) | (^x, _) -> "Just a '
+                'x :: List String\nmatch (["hi", "hello"], ()) | (^x, _) -> "Just a '
                 'greeting!" | ([], ()) -> "It\'s nothing" | (["hi", ..rest], _) -> '
                 '"Other Greetings" | _ -> "Something else"'
             ),
