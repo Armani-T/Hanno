@@ -49,6 +49,9 @@ class Simplifier(visitor.BaseASTVisitor[lowered.LoweredASTNode]):
     def __init__(self) -> None:
         self._param_index: int = 0
 
+    def visit_adt(self, node: base.ADT) -> lowered.Unit:
+        return lowered.Unit()
+
     def visit_annotation(self, node: base.Annotation) -> lowered.Unit:
         return lowered.Unit()
 
