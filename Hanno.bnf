@@ -6,6 +6,7 @@ expr            : adt
                 | annotation
                 | func
                 | binary_op
+                | negate
                 | apply
                 ;
 
@@ -18,13 +19,14 @@ func            : "\" pattern "->" expr ;
 match           : "match" expr { "|" pattern "->" expr } ;
 cond            : "if" expr "then" expr "else" expr ;
 with            : expr "with" NAME "=" expr { "|" NAME "=" expr } ;
+negate          : "-" expr ;
 binary_op       : expr binary_operator expr ;
 apply           : factor { factor } ;
 factor          : list
                 | group
                 | scalar
-                | "-" factor
                 | NAME
+                | TYPE_NAME
                 ;
 list            : "[" [ expr { "," expr } [ "," ] ] "]" ;
 group           : "(" [ expr ] ")" ;
@@ -32,7 +34,6 @@ scalar          : bool
                 | FLOAT
                 | INTEGER
                 | STRING
-                | TYPE_NAME
                 ;
 bool            : "True"
                 | "False"

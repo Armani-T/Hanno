@@ -3,12 +3,10 @@ from typing import Callable, List, Mapping, Optional, Tuple
 from asts import base, types
 from errors import merge, UnexpectedEOFError, UnexpectedTokenError
 from lex import TokenStream, TokenTypes
-from log import logger
 
 PrefixParser = Callable[[TokenStream], base.ASTNode]
 InfixParser = Callable[[TokenStream, base.ASTNode], base.ASTNode]
 
-MAX_APPLICATIONS = 24
 SCALAR_TOKENS = (
     TokenTypes.false,
     TokenTypes.float_,
@@ -89,38 +87,26 @@ def parse_adt(stream: TokenStream) -> base.ADT:
 def parse_adt_pattern(stream: TokenStream) -> base.Pattern:
     adt_token = stream.consume(TokenTypes.type_name)
     adt_name = types.TypeName(adt_token.span, adt_token.value or "")
-    try:
+    if not stream.peek(
+        TokenTypes.equal, TokenTypes.colon_equal, TokenTypes.arrow, TokenTypes.comma
+    ):
         arg = parse_pattern(stream)
         return base.ADTPattern(merge(adt_name.span, arg.span), adt_name, arg)
-    except UnexpectedTokenError as error:
-        logger.warning(
-            "Ignored an UnexpectedTokenError with %s where %s was expected.",
-            error.found_type,
-            error.expected,
-        )
-        return base.ADTPattern(adt_name.span, adt_name, None)
+    return base.ADTPattern(adt_name.span, adt_name, None)
 
 
 def parse_apply(stream: TokenStream) -> base.ASTNode:
-    iterations = 0
     result = parse_factor(stream)
-    while MAX_APPLICATIONS > iterations:
-        try:
-            iterations += 1
-            arg = parse_factor(stream)
-            return base.Apply(merge(result.span, arg.span), result, arg)
-        except UnexpectedTokenError as error:
-            logger.warning(
-                "Ignored an UnexpectedTokenError with %s where %s was expected.",
-                error.found_type,
-                error.expected,
-            )
-            return result
-
-    logger.warning(
-        "Exiting `parse_apply` because we have exceeded the maximum allowed number "
-        "of function applications."
-    )
+    while stream.peek(
+        TokenTypes.lbracket,
+        TokenTypes.lparen,
+        TokenTypes.dash,
+        TokenTypes.name,
+        TokenTypes.type_name,
+        *SCALAR_TOKENS
+    ):
+        arg = parse_factor(stream)
+        result = base.Apply(merge(result.span, arg.span), result, arg)
     return result
 
 
@@ -344,11 +330,10 @@ def parse_match(stream: TokenStream) -> base.Match:
 
 
 def parse_negate(stream: TokenStream) -> base.Apply:
-    op_token = stream.consume(TokenTypes.dash)
+    token = stream.consume(TokenTypes.dash)
+    operand = parse_expr(stream, precedence_table[TokenTypes.tilde])
     return base.Apply(
-        merge(token.span, operand.span),
-        base.Name(op_token.span, "~"),
-        parse_expr(stream, precedence_table[TokenTypes.tilde]),
+        merge(token.span, operand.span), base.Name(token.span, "~"), operand
     )
 
 
