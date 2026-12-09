@@ -1,5 +1,5 @@
 from functools import reduce
-from typing import Mapping, MutableMapping, NamedTuple, Set, Tuple, Union
+from typing import Mapping, MutableMapping, NamedTuple, Set, Tuple
 
 from errors import CircularTypeError, FatalInternalError, TypeMismatchError
 from log import logger
@@ -96,7 +96,7 @@ def merge_substitutions(left: Substitution, right: Substitution) -> Substitution
     return left or right
 
 
-def instantiate(type_: Type) -> Union[TypeApply, TypeName, TypeVar]:
+def instantiate(type_: Type) -> Type:
     """
     Unwrap the argument if it's a type scheme.
 
@@ -250,7 +250,9 @@ def pattern_infer(pattern: base.Pattern, scope: Scope[Type]) -> Tuple[StrScope, 
         )
     if isinstance(pattern, base.ListPattern):
         return _list_pattern_infer(pattern, scope)
-    logger.fatal("Unknown asts.base.Pattern subtype %r passed to pattern_infer", type_)
+    logger.fatal(
+        "Unknown asts.base.Pattern subtype %r passed to pattern_infer", pattern
+    )
     raise FatalInternalError()
 
 

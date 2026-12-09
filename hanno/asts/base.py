@@ -32,11 +32,11 @@ class ADT(ASTNode):
     def __init__(
         self,
         span: Span,
-        name: "Type",
+        name: Union["TypeName", "TypeApply"],
         constructors: Mapping["TypeName", Sequence["Annotation"]],
     ) -> None:
         super().__init__(span)
-        self.name: "Type" = name
+        self.name: Union["TypeName", "TypeApply"] = name
         self.constructors: Mapping["TypeName", Sequence["Annotation"]] = constructors
 
     def visit(self, visitor):

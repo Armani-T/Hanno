@@ -1,5 +1,5 @@
 from functools import reduce
-from typing import List, NoReturn, Set, Tuple, Union
+from typing import Dict, List, NoReturn, Optional, Sequence, Set, Tuple, Union
 
 from asts import base, typed, visitor
 from asts.types_ import Type, TypeApply, TypeName, TypeVar
@@ -80,6 +80,36 @@ class ConstraintGenerator(visitor.BaseASTVisitor[Tuple[TypedNodes, Constraints]]
         self.undefined_names: Set[typed.Name] = set()
         self.current_scope: Scope[Type] = Scope(OPERATOR_TYPES)
         self.current_scope[base.Name((0, 4), "main")] = MAIN_FUNCTION_TYPE
+        self.constructors: Scope[Type] = Scope(None)
+        self._arg_register: Dict[str, List[Type]] = {}
+
+    def _register_args(
+        self, new_args: Sequence[base.Annotation], parent_type: Type
+    ) -> None:
+        for new_arg in new_args:
+            new_name = new_arg.name.value
+            if new_name in self._arg_register:
+                self._arg_register[new_name].append(parent_type)
+            else:
+                self._arg_register[new_name] = [parent_type]
+
+    def visit_adt(self, node: base.ADT) -> Tuple[typed.Unit, Constraints]:
+        adt_name, type_vars = node.name, []
+        while not isinstance(adt_name, TypeName):
+            adt_name = adt_name.caller
+            type_vars.append(adt_name.callee)
+
+        for ctor_name, args in node.constructors.items():
+            # TODO: Check for any type vars in the constructors that weren't declared
+            #  in `node.name`.
+            self._register_args(args, adt_name)
+            self.constructors[ctor_name] = TypeApply.func(
+                ctor_name.span,
+                TypeApply.tuple_(ctor_name.span, [arg.type_ for arg in args]),
+                node.name,
+            )
+
+        return typed.Unit(node.span), []
 
     def visit_annotation(self, node: base.Annotation) -> Tuple[typed.Unit, Constraints]:
         constraints = []
@@ -173,7 +203,7 @@ class ConstraintGenerator(visitor.BaseASTVisitor[Tuple[TypedNodes, Constraints]]
 
     def visit_match(self, node: base.Match) -> Tuple[typed.Match, Constraints]:
         subject, equations = node.subject.visit(self)
-        cons_type = None
+        cons_type: Optional[Type] = None
         cases = []
         for pred, cons in node.cases:
             new_names, pattern_type = utils.pattern_infer(pred, self.current_scope)
