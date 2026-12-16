@@ -200,6 +200,16 @@ def parse_factor(stream: TokenStream) -> base.ASTNode:
 
 
 def parse_factor_pattern(stream: TokenStream) -> base.Pattern:
+    if stream.consume_if(TokenTypes.dash):
+        token = stream.consume(TokenTypes.float_, TokenTypes.integer)
+        return base.ScalarPattern(
+            token.span,
+            -(
+                float(token.value)
+                if token.type_ is TokenTypes.float_
+                else int(token.value)
+            ),
+        )
     if stream.peek(TokenTypes.type_name):
         return parse_adt_pattern(stream)
     if stream.peek(TokenTypes.lbracket):
