@@ -400,17 +400,17 @@ class BadEncodingError(CompilerError):
         super().__init__()
         self.encoding: str = encoding
 
-    def to_json(self, _, source_path):
+    def to_json(self, source, source_path):
         return {
             "error_name": self.name,
             "source_path": source_path,
             "encoding": self.encoding,
         }
 
-    def to_alert_message(self, _, source_path):
+    def to_alert_message(self, source, source_path):
         return f'The file "{source_path}" has an unknown encoding.', None
 
-    def to_long_message(self, _, source_path):
+    def to_long_message(self, source, source_path):
         middle_sentence = (
             f"We have tried using the {self.encoding} encoding but it has failed. "
             if self.encoding is not None
@@ -436,7 +436,7 @@ class CircularTypeError(CompilerError):
         self.inner: Type = inner
         self.outer: Type = outer
 
-    def to_json(self, _, source_path):
+    def to_json(self, source, source_path):
         return {
             "error_name": self.name,
             "inner": show_type(self.inner),
@@ -444,7 +444,7 @@ class CircularTypeError(CompilerError):
             "source_path": source_path,
         }
 
-    def to_alert_message(self, _, __):
+    def to_alert_message(self, source, source_path):
         return (
             (
                 f"`{show_type(self.inner)}` is a circular type that was found inside "
@@ -453,7 +453,7 @@ class CircularTypeError(CompilerError):
             self.outer.span,
         )
 
-    def to_long_message(self, source, _):
+    def to_long_message(self, source, source_path):
         explanation = (
             f"The type `{show_type(self.inner)}` (the type of the first expression "
             f"above) was found inside the type of `{show_type(self.outer)}` (the type "
@@ -482,7 +482,7 @@ class CMDError(CompilerError):
         super().__init__()
         self.reason: CMDErrorReasons = reason
 
-    def to_json(self, _, source_path):
+    def to_json(self, source, source_path):
         return {
             "error_name": self.name,
             "specific_error": self.reason.name.lower(),
@@ -491,7 +491,7 @@ class CMDError(CompilerError):
 
     def to_alert_message(self, source, source_path):
         message = {
-            CMDErrorReasons.NOT_FOUND: f'The file "{source_path}" couldn\'t be found.',
+            CMDErrorReasons.NOT_FOUND: f'The file "{source_path}" could not be found.',
             CMDErrorReasons.IS_FOLDER: f'The path "{source_path}" points to a folder.',
             CMDErrorReasons.NO_PERMISSION: (
                 f'Unable to read the file "{source_path}" since we don\'t have the '
@@ -529,13 +529,13 @@ class FatalInternalError(CompilerError):
 
     name = "internal_error"
 
-    def to_json(self, _, source_path):
+    def to_json(self, source, source_path):
         return {"error_name": self.name, "source_path": source_path}
 
-    def to_alert_message(self, _, __):
+    def to_alert_message(self, source, source_path):
         return "A fatal error occurred in the compiler.", None
 
-    def to_long_message(self, _, __):
+    def to_long_message(self, source, source_path):
         return wrap_text(
             "The compiler has stopped running due to a fatal error. For more info, "
             "check the log file."
@@ -596,7 +596,7 @@ class NumberOverflowError(CompilerError):
 
     name = "overflow_error"
 
-    def to_json(self, _, source_path):
+    def to_json(self, source, source_path):
         return {"error_name": self.name, "source_path": source_path}
 
     def to_alert_message(self, source, source_path):
@@ -620,9 +620,9 @@ class RefutablePatternError(CompilerError):
 
     def __init__(self, position: PatternPosition, pattern: Optional[Pattern]) -> None:
         super().__init__()
-        self.pattern: Pattern = pattern
+        self.pattern: Optional[Pattern] = pattern
         self.position: PatternPosition = position
-        self.span: Span = pattern.span
+        self.span: Span = (0, 0) if pattern is None else pattern.span
 
     @classmethod
     def empty_match(cls, span: Span):
@@ -793,9 +793,8 @@ class UndefinedNameError(CompilerError):
         return f'The name "{self.value}" has not been defined yet.', self.span
 
     def to_long_message(self, source, source_path):
-        explanation = wrap_text(
-            f'The name "{self.value}" is being used but it hasn\'t been defined.'
-        )
+        # TODO: Add a "did you mean..." section to the message.
+        explanation = wrap_text(f'The name "{self.value}" is undefined.')
         return f"{make_pointer(self.span, source)}\n\n{explanation}"
 
 
