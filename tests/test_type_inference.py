@@ -3,10 +3,10 @@ from pytest import mark, raises
 from context import errors, prepare, typed, types, type_inference
 
 span = (0, 0)
-# NOTE: This is a dummy value to pass into to AST constructors.
 float_type = types.TypeName(span, "Float")
 int_type = types.TypeName(span, "Int")
 bool_type = types.TypeName(span, "Bool")
+string_type = types.TypeName(span, "String")
 
 
 @mark.integration
@@ -94,7 +94,7 @@ bool_type = types.TypeName(span, "Bool")
                     ),
                     types.TypeVar(span, "a"),
                 ),
-                [types.TypeVar(span, "a")],
+                {types.TypeVar(span, "a")},
             ),
         ),
         (
@@ -120,7 +120,7 @@ bool_type = types.TypeName(span, "Bool")
                         types.TypeVar(span, "a"),
                     ),
                 ),
-                [types.TypeVar(span, "a"), types.TypeVar(span, "b")],
+                {types.TypeVar(span, "a"), types.TypeVar(span, "b")},
             ),
         ),
     ),
@@ -188,6 +188,16 @@ def test_unify(constraint, expected):
         type_inference.Equation(
             types.TypeApply.func(span, int_type, bool_type),
             types.TypeApply.func(span, bool_type, int_type),
+        ),
+        type_inference.Equation(
+            types.TypeApply.func(
+                span,
+                types.TypeApply(
+                    span, types.TypeName(span, "List"), types.TypeVar(span, "x")
+                ),
+                types.TypeVar(span, "x"),
+            ),
+            types.TypeApply.func(span, int_type, int_type),
         ),
     ),
 )
@@ -414,26 +424,16 @@ def test_typed_name_raises_type_error():
     "elements,expected",
     (
         ([], types.TypeName.unit(span)),
-        ([types.TypeName(span, "Int")], types.TypeName(span, "Int")),
+        ([int_type], int_type),
         (
-            [
-                types.TypeName(span, "Bool"),
-                types.TypeName(span, "Int"),
-                types.TypeName(span, "String"),
-            ],
+            [bool_type, int_type, string_type],
             types.TypeApply(
                 span,
+                types.TypeApply(span, types.TypeName(span, ","), bool_type),
                 types.TypeApply(
                     span,
-                    types.TypeName(span, ","),
-                    types.TypeName(span, "Bool"),
-                ),
-                types.TypeApply(
-                    span,
-                    types.TypeApply(
-                        span, types.TypeName(span, ","), types.TypeName(span, "Int")
-                    ),
-                    types.TypeName(span, "String"),
+                    types.TypeApply(span, types.TypeName(span, ","), int_type),
+                    string_type,
                 ),
             ),
         ),
