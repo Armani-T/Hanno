@@ -100,7 +100,6 @@ def parse_apply(stream: TokenStream) -> base.ASTNode:
     while stream.peek(
         TokenTypes.lbracket,
         TokenTypes.lparen,
-        TokenTypes.dash,
         TokenTypes.name,
         TokenTypes.type_name,
         *SCALAR_TOKENS
