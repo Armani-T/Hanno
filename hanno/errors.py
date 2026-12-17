@@ -694,6 +694,45 @@ class RefutablePatternError(CompilerError):
         return f"{make_pointer(self.span, source)}\n\n{wrap_text(explanation)}"
 
 
+class RepeatedArgNameError(CompilerError):
+    name = "repeated_arg_name"
+
+    def __init__(self, arg_name: str, first_use: Type, second_use: Type) -> None:
+        self.arg_name: str = arg_name
+        self.first_use: Type = first_use
+        self.second_use: Type = second_use
+
+    def to_json(self, source, source_path):
+        return {
+            "source_path": source_path,
+            "error_name": self.name,
+            "start": self.second_use.span[0],
+            "end": self.second_use.span[1],
+            "name": self.arg_name,
+            "first_use": self.first_use,
+        }
+
+    def to_alert_message(self, source, source_path):
+        explanation = (
+            f'The argument name "{self.arg_name}" has been used before. You cannot '
+            "use it again."
+        )
+        return explanation, self.second_use.span
+
+    def to_long_message(self, source, source_path):
+        message = (
+            f'The argument name "{self.arg_name}" was used once already. It cannot be '
+            "used again since that would prevent type inference from working."
+        )
+        return "\n\n".join(
+            (
+                make_pointer(self.first_use.span, source),
+                wrap_text(message),
+                make_pointer(self.second_use.span, source),
+            )
+        )
+
+
 class TypeMismatchError(CompilerError):
     """
     This is caused by the two types in an equation not being equal
