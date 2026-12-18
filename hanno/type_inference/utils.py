@@ -1,5 +1,5 @@
 from functools import reduce
-from typing import Mapping, MutableMapping, NamedTuple, Set, Tuple
+from typing import Mapping, MutableMapping, NamedTuple, Optional, Set, Tuple
 
 from errors import CircularTypeError, FatalInternalError, TypeMismatchError
 from log import logger
@@ -254,6 +254,9 @@ def pattern_infer(pattern: base.Pattern, scope: Scope[Type]) -> Tuple[StrScope, 
         "Unknown asts.base.Pattern subtype %r passed to pattern_infer", pattern
     )
     raise FatalInternalError()
+
+
+def get_arg_type(ctor: Type, depth: int) -> Optional[Type]: ...
 
 
 def _list_pattern_infer(

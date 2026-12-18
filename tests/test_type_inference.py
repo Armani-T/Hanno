@@ -441,3 +441,42 @@ def test_typed_name_raises_type_error():
 )
 def test_type_apply_tuple(elements, expected):
     assert expected == types.TypeApply.tuple_(span, elements)
+
+
+@mark.type_inference
+@mark.parametrize(
+    "ctor,depth,expected",
+    (
+        (
+            types.TypeApply.func(
+                span, types.TypeApply.tuple_(span, [string_type, int_type]), bool_type
+            ),
+            1,
+            string_type,
+        ),
+        (
+            types.TypeScheme(
+                types.TypeApply.func(
+                    span,
+                    types.TypeApply.tuple_(
+                        span,
+                        [types.TypeVar(span, "a"), int_type, types.TypeVar(span, "b")],
+                    ),
+                    types.TypeName(span, "WithInt"),
+                ),
+                {types.TypeVar(span, "a"), types.TypeVar(span, "b")},
+            ),
+            2,
+            int_type,
+        ),
+        (
+            types.TypeApply.func(
+                span, types.TypeName.unit(span), types.TypeName.unit(span)
+            ),
+            10,
+            None,
+        ),
+    ),
+)
+def test_get_arg_type(ctor, depth, expected):
+    assert expected == type_inference.get_arg_type(ctor, depth)
