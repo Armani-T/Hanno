@@ -161,6 +161,6 @@ class With(base.With, TypedASTNode):
         target: TypedASTNode,
         updates: Mapping[Name, TypedASTNode],
     ) -> None:
-        TypedASTNode.__init__(span, type_)
+        TypedASTNode.__init__(self, span, type_)
         self.target: TypedASTNode = target
         self.updates: Mapping[Name, TypedASTNode] = updates
